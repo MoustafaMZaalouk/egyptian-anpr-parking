@@ -1,0 +1,29 @@
+{
+  "cameras": {
+    "gate-1-front": {
+      "gate": "GATE-1",
+      "name": "Main gate, front view",
+      "zone_note": "Yellow monitoring zone in normalised frame coordinates (x, y). Top edge above the roof, bottom edge just under the front bumper, so the vehicle sits inside the box and the floor below it is not part of the zone.",
+      "zone": [
+        [
+          0.03,
+          0.05
+        ],
+        [
+          0.97,
+          0.05
+        ],
+        [
+          0.97,
+          0.82
+        ],
+        [
+          0.03,
+          0.82
+        ]
+      ],
+      "exit_mode": "second_read",
+      "exit_note": "Ticket closes on the next read of the same plate after the vehicle has left the zone (a barrier camera sees each car twice). Set \"leave_zone\" to close as soon as the plate leaves the zone."
+    }
+  }
+}

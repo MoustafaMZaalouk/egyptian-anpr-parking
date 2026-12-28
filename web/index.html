@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>موقف السيارات الذكي — قراءة لوحات مصرية</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="dot"></div>
+    <div>
+      <h1>موقف السيارات الذكي</h1>
+      <p>ANPR للوحات المصرية · بوابة الدخول GATE-1</p>
+    </div>
+  </div>
+  <div class="clock"><span id="clock">--:--:--</span><small id="date"></small></div>
+</header>
+
+<main>
+  <section class="kpis">
+    <div class="kpi"><span class="label">داخل الموقف</span><span class="value" id="kpi-inside">0</span><span class="hint">سيارة</span></div>
+    <div class="kpi"><span class="label">خروج اليوم</span><span class="value" id="kpi-exits">0</span><span class="hint">سيارة</span></div>
+    <div class="kpi accent"><span class="label">إيراد اليوم</span><span class="value" id="kpi-revenue">0</span><span class="hint" id="kpi-currency">جنيه</span></div>
+    <div class="kpi"><span class="label">قراءات اللوحات</span><span class="value" id="kpi-reads">0</span><span class="hint">قراءة</span></div>
+  </section>
+
+  <section class="grid">
+    <div class="panel wide">
+      <div class="panel-head"><h2>السيارات داخل الموقف</h2><span class="tag" id="tariff-tag"></span></div>
+      <table>
+        <thead><tr><th>اللوحة</th><th>لاتيني</th><th>الدخول</th><th>المدة</th><th>الرسوم الحالية</th><th>الثقة</th><th>التذكرة</th></tr></thead>
+        <tbody id="inside-body"><tr><td colspan="7" class="empty">لا توجد سيارات داخل الموقف</td></tr></tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>الكاميرا</h2><span class="live">مباشر</span></div>
+      <div class="camera"><img id="frame" alt="camera"></div>
+      <div class="zone-note">منطقة القراءة محددة على الأرضية — لا تُقرأ أي لوحة خارجها</div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="panel">
+      <div class="panel-head"><h2>آخر الأحداث</h2></div>
+      <ul class="feed" id="feed"></ul>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>آخر التذاكر</h2></div>
+      <table>
+        <thead><tr><th>التذكرة</th><th>اللوحة</th><th>الخروج</th><th>المدة</th><th>الرسوم</th></tr></thead>
+        <tbody id="tickets-body"><tr><td colspan="5" class="empty">—</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<footer>قراءة اللوحات: عربي + أرقام هندية، مع مطابقة الحروف اللاتينية عند وجودها · الرسوم بالجنيه المصري</footer>
+<script src="app.js"></script>
+</body>
+</html>

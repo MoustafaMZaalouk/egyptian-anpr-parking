@@ -1,0 +1,10 @@
+{
+  "dataset": "EALPR (Youssef et al., ACIRS 2022)",
+  "plates": 400,
+  "plate_exact": 0.0025,
+  "digits_exact": 0.005,
+  "letters_exact": 0.0025,
+  "char_accuracy": 0.0445,
+  "ms_per_plate": 2.49,
+  "order": "left-to-right over the whole plate string"
+}

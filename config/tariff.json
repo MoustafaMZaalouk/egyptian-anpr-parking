@@ -1,0 +1,10 @@
+{
+  "name": "Alexandria mall - standard",
+  "currency": "EGP",
+  "grace_minutes": 10,
+  "first_hour": 15.0,
+  "subsequent_hour": 10.0,
+  "daily_cap": 120.0,
+  "lost_ticket_fee": 200.0,
+  "vat_pct": 0.0
+}

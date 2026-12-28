@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+demo/out/
+demo/gate_camera.mp4
+*.db
+data/EALPR

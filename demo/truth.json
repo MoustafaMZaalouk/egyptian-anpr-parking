@@ -1,0 +1,44 @@
+[
+  {
+    "car": 0,
+    "digits": "3945",
+    "letters": "طبج",
+    "latin": "3945-TBG",
+    "category": "private"
+  },
+  {
+    "car": 1,
+    "digits": "8432",
+    "letters": "مسط",
+    "latin": "8432-MST",
+    "category": "taxi"
+  },
+  {
+    "car": 2,
+    "digits": "1287",
+    "letters": "سمن",
+    "latin": "1287-SMN",
+    "category": "private"
+  },
+  {
+    "car": 3,
+    "digits": "6743",
+    "letters": "سص",
+    "latin": "6743-SC",
+    "category": "truck"
+  },
+  {
+    "car": 4,
+    "digits": "5120",
+    "letters": "قفل",
+    "latin": "5120-KFL",
+    "category": "private"
+  },
+  {
+    "car": 5,
+    "digits": "2056",
+    "letters": "عدر",
+    "latin": "2056-EDR",
+    "category": "bus"
+  }
+]

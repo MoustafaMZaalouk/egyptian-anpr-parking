@@ -1,0 +1,166 @@
+{
+  "character_model": {
+    "train_glyphs": 120264,
+    "classes": 54,
+    "test_tight_crops_top1": 0.993,
+    "test_plate_image_glyphs_top1": 0.993,
+    "val_plate_image_glyphs_top1": 0.9856,
+    "source": "models/metrics.json"
+  },
+  "plate_reading_real_photos": {
+    "dataset": "EALPR (Youssef et al., ACIRS 2022), images >= 1800 held out",
+    "plates": 228,
+    "plate_exact": 0.053,
+    "digits_exact": 0.145,
+    "letters_exact": 0.105,
+    "char_accuracy_1_minus_ned": 0.333,
+    "non_empty_read_rate": 0.811,
+    "note": "character model scores 0.992 on the same images' annotated character boxes; the loss is in segmentation",
+    "superseded_by": "ctc_reader (the segmenter numbers are kept for comparison)"
+  },
+  "demo_video": {
+    "frames": 650,
+    "vehicles": 6,
+    "tickets": 5,
+    "closed": 1,
+    "fees": "0.00 EGP - the clip is 26 s of simulated time, inside the 10-minute grace period",
+    "plate_reads": 238,
+    "plate_exact": 0,
+    "closest": "3056-EDR vs 2056-EDR (1 character)",
+    "exit_mode": "leave_zone",
+    "measured_on": "2026-12-28",
+    "note": "synthetic scene with rendered plates; the reader is out of distribution here, so the plate strings are wrong by design of the test"
+  },
+  "ctc_reader": {
+    "dataset": "EALPR, split by source image: train <1600 (984 plates), val 1600-1800 (168), test >=1800 (228)",
+    "metric": "whole plate string must match (digits and letters); digits_exact and letters_exact are the two fields separately",
+    "shipped_config": "greedy CTC + grammar repair with forward-sum rescoring, checkpoint models/crnn.pt",
+    "val": {
+      "n": 168,
+      "plate_exact": 0.7262,
+      "digits_exact": 0.9167,
+      "letters_exact": 0.744,
+      "char_accuracy_1_minus_ned": 0.9267
+    },
+    "test": {
+      "n": 228,
+      "plate_exact": 0.7018,
+      "digits_exact": 0.9386,
+      "letters_exact": 0.7105,
+      "char_accuracy_1_minus_ned": 0.9018
+    },
+    "note": "same 228 held-out plates and the same metric as the 5.3% baseline",
+    "reproduced_by": "tools/bench_ctc.py --split test  (val: --split val)"
+  },
+  "cross_source": {
+    "verified_crops": 70,
+    "crops_exact": 0.4857,
+    "unique_plates": 65,
+    "unique_plates_right_in_any_photo": 0.5077,
+    "char_accuracy": 0.8628,
+    "failures": 36,
+    "failure_length_diff": {
+      "-6": 1,
+      "-2": 1,
+      "-1": 18,
+      "0": 15,
+      "1": 1
+    },
+    "pool": {
+      "crops": 258,
+      "empty_read": 97,
+      "empty_read_pct": 0.376,
+      "legal_layout_pct": 0.19
+    },
+    "finetune": {
+      "baseline": {
+        "listing_holdout_19": 0.5,
+        "ealpr_228": 0.6754
+      },
+      "listings47_replay400": {
+        "listing_holdout_19": 0.45,
+        "ealpr_228": 0.6711
+      }
+    },
+    "note": "70 hand-labelled crops from 65 unique cars in real ContactCars listing photos; labels read and corrected by hand, never taken from a model prediction. Figures above are the 2026-12-28 re-run with the shipped model; the earlier stored-prediction file gave 45.7% crops / 49.2% unique and differs from the shipped model on 2 of the 70 crops.",
+    "char_accuracy_1_minus_ned": 0.869,
+    "char_accuracy_positionwise": 0.8295,
+    "reproduced_by": "tools/bench_listings.py --set <unzipped listing_verified_set>",
+    "reproduced_on": "2026-12-28, shipped models/crnn.pt",
+    "previous_stored_predictions": {
+      "crops_exact": 0.4571,
+      "unique_plates_right_in_any_photo": 0.4923,
+      "char_accuracy": 0.8628,
+      "failures": 38,
+      "failure_length_diff": {
+        "-6": 1,
+        "-5": 1,
+        "-2": 1,
+        "-1": 19,
+        "0": 14,
+        "1": 2
+      }
+    }
+  },
+  "ctc_reader_repaired": {
+    "n": 228,
+    "plate_exact": 0.7018,
+    "digits_exact": 0.9386,
+    "letters_exact": 0.7105,
+    "char_accuracy_1_minus_ned": 0.9115,
+    "ms_per_plate": 55.2,
+    "val": {
+      "n": 168,
+      "plate_exact": 0.7262
+    },
+    "decoder": "greedy CTC + grammar repair, CTC forward-sum scoring",
+    "variants_measured": {
+      "greedy": 0.6754,
+      "grammar_constrained_beam": 0.4693,
+      "grammar_repair_viterbi": 0.6974,
+      "grammar_repair_forward_sum": 0.7018,
+      "grammar_repair_plus_two_insertions": 0.6974,
+      "grammar_repair_plus_third_party_candidates": 0.7018
+    },
+    "note": "same 228 held-out EALPR plates and the same metric as every other reader; the shipped decode is grammar_repair_1edit"
+  },
+  "easyocr_arabic_baseline": {
+    "n": 30,
+    "plate_exact": 0.0,
+    "note": "EasyOCR Arabic (1.7.2) on the same plates, 30-plate subset, three preprocessing variants (full plate crop, 32x256 row strip, full-resolution row band): 0/30 exact in every variant"
+  },
+  "reader_aug_experiments": {
+    "validation_n": 168,
+    "results": {
+      "shipped_no_augment": 0.7262,
+      "augment_1.0": 0.7619,
+      "augment_1.0_plus_tta": 0.7619,
+      "augment_1.6": 0.75,
+      "augment_1.0_plus_70_listing_crops_epoch26": 0.4881
+    },
+    "best": "models/crnn_aug_best.pt (augment 1.0, cosine LR, epoch 22)",
+    "test_split": "not evaluated - reserved for the single final measurement",
+    "note": "TTA fixed 1 and broke 2 on the shipped model and changed nothing on the augmented one; stronger augmentation was worse; the listing crops at equal weight slowed learning badly"
+  },
+  "checkpoint_comparison": {
+    "measured_on": "2026-12-29",
+    "why": "the augmented retrain scored higher on validation; this checks whether that held on the untouched test split",
+    "models": {
+      "crnn.pt (shipped)": {
+        "val": "122/168 = 72.62%",
+        "test": "160/228 = 70.18%",
+        "test_digits": "214/228 = 93.86%",
+        "test_letters": "162/228 = 71.05%"
+      },
+      "crnn_aug_best.pt": {
+        "val": "128/168 = 76.19%",
+        "test": "152/228 = 66.67%",
+        "test_digits": "203/228 = 89.04%",
+        "test_letters": "161/228 = 70.61%"
+      }
+    },
+    "paired_on_test": "both right 147, only crnn.pt right 13, only crnn_aug_best right 5; McNemar exact p = 0.096",
+    "conclusion": "the validation gain did not replicate on unseen plates. The two checkpoints are not distinguishable at this sample size, so the shipped default stays with crnn.pt (the one that held up). Neither is near 90%.",
+    "reproduce": "python tools/bench_ctc.py --split test   |   ANPR_CRNN_MODEL=crnn_aug_best.pt python tools/bench_ctc.py --split test"
+  }
+}
