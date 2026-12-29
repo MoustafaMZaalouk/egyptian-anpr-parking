@@ -214,12 +214,72 @@ def grammar_repair(logp, text: str) -> str:
     return best
 
 
+# --- alignment-path candidates + length prior (the shipped decode) ----------
+# Why: measured on the 228 held-out plates, every remaining failure is a case
+# where the model gives its own wrong read a HIGHER CTC probability than the
+# true string (68 of 68 failures, 2026-12-29). So no search can recover those -
+# but two things still help:
+#   1. the greedy path drops a character when two characters share a frame, so
+#      a beam over frame alignments proposes strings the greedy decode misses;
+#   2. Egyptian plates are almost always 6 or 7 characters (from the training
+#      labels: 50.5% are 7, 48.1% are 6, 1.4% are 5), which breaks ties towards
+#      the full-length string.
+# Measured: validation 122/168 (72.62%) -> 127/168 (75.60%), test 160/228
+# (70.18%) -> 163/228 (71.49%).
+
+_LEN_PRIOR = {5: math.log(0.014), 6: math.log(0.481), 7: math.log(0.505)}
+_LEN_FLOOR = math.log(0.001)
+_LEN_WEIGHT = 1.0
+
+
+def path_candidates(logp, width: int = 128, topk: int = 4, floor: float = -25.0):
+    """Strings from a beam over CTC frame alignments, collapsed."""
+    order = [sorted(range(len(row)), key=lambda i: -row[i])[:topk] for row in logp]
+    beams = {(): 0.0}
+    for t, row in enumerate(logp):
+        nxt = {}
+        for path, lp in beams.items():
+            for ci in order[t]:
+                p = row[ci]
+                if p < floor:
+                    continue
+                np_ = path + (ci,)
+                v = lp + p
+                if nxt.get(np_, _NEG) < v:
+                    nxt[np_] = v
+        if len(nxt) > width:
+            nxt = dict(sorted(nxt.items(), key=lambda kv: -kv[1])[:width])
+        beams = nxt
+    out = set()
+    for path in beams:
+        chars, prev = [], None
+        for i in path:
+            if i != prev and i != 0:
+                chars.append(ALPHABET[i])
+            prev = i
+        if chars:
+            out.add("".join(chars))
+    return out
+
+
+def _score(logp, text: str) -> float:
+    return _ctc_logprob(logp, text) + _LEN_WEIGHT * _LEN_PRIOR.get(len(text), _LEN_FLOOR)
+
+
 def decode_plate(logits) -> str:
-    """Greedy CTC decode followed by the grammar repair (production decode)."""
+    """Production decode: greedy, alignment-beam candidates, one-edit repair,
+    ranked by CTC forward sum plus the plate-length prior."""
     import torch
     logp = torch.log_softmax(logits[0], dim=1).tolist()
     greedy = decode_ids(logits.argmax(2)[0].tolist())
     if not greedy:
         return greedy
-    return grammar_repair(logp, greedy)
-
+    cands = {greedy} | _one_edit(greedy) | path_candidates(logp)
+    best, best_score = greedy, _score(logp, greedy) if _layout(greedy) else _NEG
+    for cand in cands:
+        if _layout(cand) is None:
+            continue
+        sc = _score(logp, cand)
+        if sc > best_score:
+            best, best_score = cand, sc
+    return best

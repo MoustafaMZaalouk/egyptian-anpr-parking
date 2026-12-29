@@ -123,12 +123,13 @@ metric for every reader below.
 
 | Reader | Plate exact | Digits exact | Letters exact | Character accuracy |
 | --- | --- | --- | --- | --- |
-| CTC sequence model + grammar repair (`anpr/read_crnn.py`) | **70.2%** | 93.9% | 71.1% | 90.2% |
+| CTC sequence model + alignment-beam decode + grammar repair (`anpr/read_crnn.py`) | **71.5%** | 93.0% | 73.2% | 91.9% |
 | CTC sequence model, plain greedy decode | 67.5% | 90.4% | 70.2% | 90.4% |
+| CTC + grammar repair only (previous shipped decoder) | 70.2% | 93.9% | 71.1% | 90.2% |
 | Learned glyph segmenter + format fit (`anpr/read_seg.py`) | 8.3% | — | — | — |
 | Hand-built valley segmenter (first version) | 5.3% | 14.5% | 10.5% | 33.3% |
 
-Validation split with the shipped decoder: 72.6% (was 67.3% greedy).
+Validation split with the shipped decoder: 75.6% (72.6% with the previous decoder, 67.3% greedy).
 
 ### What the decoder does, and what was tried
 
@@ -148,7 +149,8 @@ Every variant below was measured on the same 228 held-out plates, same metric
 | Greedy CTC (previous) | 67.5% | — | — |
 | CTC beam constrained by the plate grammar, pruned per length | 46.9% | 5 | 52 |
 | Grammar repair, one edit, best-path (Viterbi) scoring | 69.7% | 5 | 0 |
-| Grammar repair, one edit, CTC forward-sum scoring - **shipped** | **70.2%** | 6 | 0 |
+| Grammar repair, one edit, CTC forward-sum scoring | 70.2% | 6 | 0 |
+| + alignment-beam candidates + plate-length prior - **shipped** | **71.5%** | 3 | 0 |
 | + two-insertion search for reads of 5 characters or fewer | 69.7% | 5 | 0 |
 | + candidate strings from two third-party Egyptian readers | 70.2% | 6 | 0 |
 | EasyOCR (Arabic model), 30-plate subset, three preprocessing variants | 0.0% | 0 | 0 |
@@ -168,6 +170,14 @@ trained on 984 real plates (images < 1600), validated on 168 (1600-1800) and
 tested on the 228 above; the split is by source image, so no plate is in two
 splits. Validation (72.6%) and test (70.2%) agree within a few points, so the
 number is not a lucky split.
+
+The shipped decoder also beats plain grammar repair on both splits, which is the
+first decoder change that did: validation 122/168 (72.62%) -> 127/168 (75.60%),
+test 160/228 (70.18%) -> 163/228 (71.49%). It proposes strings from a beam over
+CTC frame alignments (a dropped character is a frame where two characters
+compete) and adds the plate-length prior from the training labels (50.5% of
+plates are 7 characters, 48.1% are 6, 1.4% are 5). Details in
+`docs/decoder-notes.md`.
 
 An augmented retrain (random photometric and geometric augmentation, cosine LR)
 scored 128/168 = 76.19% on validation, but on the untouched 228 test plates it
@@ -197,7 +207,7 @@ for that use the plate-exact rates above.
 | Trained on | Tested on | Plate exact |
 | --- | --- | --- |
 | EALPR street photos | 65 unique listing plates | **50.8%** (33/65) |
-| EALPR street photos | 228 held-out EALPR plates | 70.2% (160/228) |
+| EALPR street photos | 228 held-out EALPR plates | 71.5% (163/228) |
 
 Character accuracy (1 - normalised edit distance) is 86.9% on the listing set
 against 90.6% on EALPR, and 17 of the 36 failures are exactly one character
@@ -215,7 +225,7 @@ Fine-tuning on listing data does not beat either baseline:
 Two scripts reproduce every figure above; both print the metric they compute.
 
 ```bash
-# 70.2% plate-exact on the 228 held-out EALPR plates (and 72.6% on the 168 val plates)
+# 71.5% plate-exact on the 228 held-out EALPR plates (and 75.6% on the 168 val plates)
 python tools/bench_ctc.py --split test
 python tools/bench_ctc.py --split val
 
@@ -244,7 +254,7 @@ Provenance of the EALPR numbers, in full:
   script saves every epoch to the same file and the shipped checkpoint is simply
   the last epoch (30). There is no early stopping and no best-model selection.
 * Metric: the whole plate string must match, digits and letters, in reading
-  order. Digits exact 93.9%, letters exact 71.1%, character accuracy 90.2%
+  order. Digits exact 93.0%, letters exact 73.2%, character accuracy 91.9%
   (1 - NED).
 * The listing set: 2,043 ContactCars photos -> 324 plate detections -> 70 crops
   from 65 unique cars, labelled by hand. The crops and their labels are in
@@ -281,7 +291,7 @@ Synthetic scene, rendered plates, 650 frames, six cars. Measured on
 
 ## Limitations
 
-* Letters are the weak half: 71.1% of letter fields are exact against 93.9% of
+* Letters are the weak half: 73.2% of letter fields are exact against 93.0% of
   digit fields. Arabic letters that differ only by dots (ب/ن/ت, ج/ح/خ) are the
   bulk of the remaining errors.
 * Three in ten held-out plates are still read wrong. Nothing here has been tested

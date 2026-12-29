@@ -34,20 +34,19 @@
   "ctc_reader": {
     "dataset": "EALPR, split by source image: train <1600 (984 plates), val 1600-1800 (168), test >=1800 (228)",
     "metric": "whole plate string must match (digits and letters); digits_exact and letters_exact are the two fields separately",
-    "shipped_config": "greedy CTC + grammar repair with forward-sum rescoring, checkpoint models/crnn.pt",
+    "shipped_config": "greedy CTC + alignment-beam candidates + one-edit grammar repair + plate-length prior, checkpoint models/crnn.pt",
     "val": {
       "n": 168,
-      "plate_exact": 0.7262,
-      "digits_exact": 0.9167,
-      "letters_exact": 0.744,
-      "char_accuracy_1_minus_ned": 0.9267
+      "plate_exact": 0.756,
+      "digits_exact": 0.9286,
+      "letters_exact": 0.7798
     },
     "test": {
       "n": 228,
-      "plate_exact": 0.7018,
-      "digits_exact": 0.9386,
-      "letters_exact": 0.7105,
-      "char_accuracy_1_minus_ned": 0.9018
+      "plate_exact": 0.7149,
+      "digits_exact": 0.9298,
+      "letters_exact": 0.7325,
+      "char_accuracy_1_minus_ned": 0.9191
     },
     "note": "same 228 held-out plates and the same metric as the 5.3% baseline",
     "reproduced_by": "tools/bench_ctc.py --split test  (val: --split val)"
@@ -162,5 +161,26 @@
     "paired_on_test": "both right 147, only crnn.pt right 13, only crnn_aug_best right 5; McNemar exact p = 0.096",
     "conclusion": "the validation gain did not replicate on unseen plates. The two checkpoints are not distinguishable at this sample size, so the shipped default stays with crnn.pt (the one that held up). Neither is near 90%.",
     "reproduce": "python tools/bench_ctc.py --split test   |   ANPR_CRNN_MODEL=crnn_aug_best.pt python tools/bench_ctc.py --split test"
+  },
+  "decoder_iteration_2026_12_29": {
+    "what": "alignment-beam candidates + plate-length prior on top of the one-edit grammar repair",
+    "val": {
+      "before": "122/168 = 72.62%",
+      "after": "127/168 = 75.60%"
+    },
+    "test": {
+      "before": "160/228 = 70.18%",
+      "after": "163/228 = 71.49%",
+      "digits": "212/228 = 92.98%",
+      "letters": "167/228 = 73.25%"
+    },
+    "latency_ms_per_plate": 71.1,
+    "tried_and_worse": {
+      "grammar-constrained prefix beam search": "no legal prefix survives the beam (blank probability is high, mass sits on short prefixes); 0% as implemented",
+      "alignment beam alone (no repair, no prior)": "val 125/168 = 74.40%, test 159/228 = 69.74%",
+      "length prior alone (no beam)": "val 124/168, test 162/228",
+      "two-edit search on top": "no further gain (val stays 127/168)"
+    },
+    "why_the_ceiling_is_the_model": "of the 68 remaining test failures, the model scores its own wrong read higher than the true string in 68 of 68 cases (CTC forward sum). No search over strings can recover a failure where the truth is less probable than the error. 46 of the 68 are one edit from the truth, 31 are within one edit of the greedy decode."
   }
 }
